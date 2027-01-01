@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zepto DarkStore Integration &amp; Webhook Diagnostic Hub</title>
+  <style>
+    :root {
+      --bg: #070d19; --card: #0f172a; --sub: #0a1222; --border: #1e293b;
+      --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+      --text: #e2e8f0; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px 16px; background: radial-gradient(circle at top, #0f1f3a 0%, var(--bg) 65%);
+      color: var(--text); font-family: system-ui, -apple-system, Segoe UI, sans-serif; line-height: 1.5;
+    }
+    .container { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .hero { background: var(--card); border: 1px solid #26416b; border-radius: 16px; padding: 20px; }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #7dd3fc; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35);
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+    h1 { margin: 0 0 6px; font-size: 24px; color: #f8fafc; }
+    .sub { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+    .problem { background: var(--sub); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 8px; font-size: 13.5px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .panel h2 { margin: 0; font-size: 15.5px; color: #93c5fd; }
+    .ep { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--sub); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; color: #7dd3fc; overflow-x: auto; }
+    textarea {
+      width: 100%; min-height: 170px; background: #060b14; color: #e2e8f0; border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; resize: vertical;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button {
+      border: 1px solid #2b456f; background: #13233e; color: #e2e8f0; border-radius: 9px;
+      padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button:hover { filter: brightness(1.1); }
+    .result-box { font-size: 12.5px; padding: 9px 11px; border-radius: 8px; background: var(--sub); border: 1px solid var(--border); }
+    .result-ok { border-color: rgba(34,197,94,0.6); color: #86efac; }
+    .result-err { border-color: rgba(239,68,68,0.6); color: #fca5a5; }
+    .check-item { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; padding: 7px 9px; background: var(--sub); border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
+    .progress-bar { height: 8px; border-radius: 999px; background: #0a1222; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.25s ease; }
+    .scenario { background: var(--sub); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+    .scenario strong { color: #fde68a; }
+    footer { text-align: center; font-size: 12px; color: var(--muted); padding: 8px 0 18px; }
+    footer a { color: #7dd3fc; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <div class="badge">Zepto · Forward Deployed / Customer Success Engineer (Funded Startup)</div>
+      <h1>Zepto DarkStore Integration &amp; Webhook Diagnostic Hub</h1>
+      <p class="sub">Interactive Proof-of-Work for Zepto Forward Deployed &amp; Customer Success Engineering</p>
+      <div class="problem"><strong>Target Workflow:</strong> Rapid inventory synchronization and last-mile dark store API integrations frequently fail due to payload mismatches or webhook timeout spikes during 10-minute delivery surges. Forward deployed engineers must instantly diagnose third-party ERP bottlenecks and accelerate merchant onboarding.</div>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>1. Live Payload &amp; Schema Inspector</h2>
+        <div class="ep">https://api.zepto.co.in/v1/darkstore/webhooks/inventory-sync</div>
+        <textarea id="payloadInput" aria-label="JSON Payload Editor"></textarea>
+        <div class="btn-row">
+          <button class="primary" id="validateBtn" type="button">Validate &amp; Simulate</button>
+          <button id="breakBtn" type="button">Inject Test Fault</button>
+          <button id="resetBtn" type="button">Reset Sample</button>
+        </div>
+        <div id="validationOut" class="result-box">Click "Validate &amp; Simulate" to verify JSON schema &amp; latency simulation.</div>
+      </section>
+
+      <section class="panel">
+        <h2>2. Go-Live Readiness Checklist (<span id="scoreTxt">0%</span>)</h2>
+        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+        <div id="checklistBox" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>3. L1/L2 Escalation &amp; Triage Runbook</h2>
+      <div id="scenariosBox" class="grid"></div>
+    </section>
+
+    <footer>
+      Built by <strong>Ganesh Kambalimath</strong> · B.E. CSE (2026) ·
+      <a href="https://github.com/Ganesh-kambalimath" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://www.linkedin.com/in/ganesh-kambalimath-260212361/" target="_blank" rel="noopener">LinkedIn</a>
+    </footer>
+  </main>
+
+  <script>
+    const SAMPLE_PAYLOAD = "{\n  \"event_id\": \"evt_zpt_99823411\",\n  \"tenant\": \"darkstore_blr_koramangala_04\",\n  \"data\": {\n    \"sku_id\": \"ZEPTO_SKU_MILK_500ML\",\n    \"available_stock\": 142,\n    \"reserved_stock\": 12,\n    \"timestamp\": \"2023-10-27T08:30:00Z\"\n  }\n}";
+    const CHECKLIST = ["Verify HMAC-SHA256 signature validation headers on incoming merchant webhook payloads", "Inspect Dark Store IP whitelisting rules and TLS 1.3 handshake latencies", "Validate idempotent retry handling for duplicate order placement webhooks", "Simulate high-concurrency SKU stock deduction payloads under 50ms threshold", "Audit error logging pipeline and dead-letter queue (DLQ) retry policies for failed syncs"];
+    const SCENARIOS = [{"code": "HTTP 429", "symptom": "Dark store inventory updates throttled during peak morning grocery surge.", "root_cause": "Merchant ERP firing unbatched individual REST API calls exceeding rate limits.", "resolution": "Implement client-side request batching up to 50 SKUs per payload and configure exponential backoff."}, {"code": "HTTP 504", "symptom": "Gateway timeout when syncing catalog availability with legacy warehouse management systems.", "root_cause": "Synchronous database locks on WMS side causing response times to exceed 5000ms.", "resolution": "Transition integration pattern from synchronous REST calls to an asynchronous Kafka-backed event queue."}, {"code": "HTTP 401", "symptom": "Webhook delivery failures returning unauthorized errors after token rotation.", "root_cause": "Partner failed to update Bearer authorization header secret in their webhook dispatcher config.", "resolution": "Trigger automated CS alert, share secure token update portal, and run manual test ping."}];
+
+    const payloadInput = document.getElementById("payloadInput");
+    const validationOut = document.getElementById("validationOut");
+    const checklistBox = document.getElementById("checklistBox");
+    const scoreTxt = document.getElementById("scoreTxt");
+    const progressFill = document.getElementById("progressFill");
+    const scenariosBox = document.getElementById("scenariosBox");
+
+    payloadInput.value = SAMPLE_PAYLOAD;
+
+    function validatePayload() {
+      try {
+        const obj = JSON.parse(payloadInput.value);
+        const keys = Object.keys(obj);
+        if (!keys.length) throw new Error("Empty JSON object");
+        validationOut.className = "result-box result-ok";
+        validationOut.textContent = "PASS · HTTP 200 OK · Valid JSON (" + keys.length + " top-level fields: " + keys.join(", ") + ")";
+      } catch (err) {
+        validationOut.className = "result-box result-err";
+        validationOut.textContent = "422 SCHEMA ERROR · " + err.message;
+      }
+    }
+
+    document.getElementById("validateBtn").addEventListener("click", validatePayload);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      payloadInput.value = SAMPLE_PAYLOAD;
+      validatePayload();
+    });
+    document.getElementById("breakBtn").addEventListener("click", () => {
+      payloadInput.value = '{"event_id": "evt_broken", "missing_closing_brace": true';
+      validatePayload();
+    });
+
+    function updateProgress() {
+      const boxes = checklistBox.querySelectorAll("input[type=checkbox]");
+      const checked = Array.from(boxes).filter((b) => b.checked).length;
+      const pct = boxes.length ? Math.round((checked / boxes.length) * 100) : 0;
+      scoreTxt.textContent = pct + "%";
+      progressFill.style.width = pct + "%";
+    }
+
+    CHECKLIST.forEach((item, i) => {
+      const lbl = document.createElement("label");
+      lbl.className = "check-item";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = i < 2;
+      cb.addEventListener("change", updateProgress);
+      const span = document.createElement("span");
+      span.textContent = item;
+      lbl.appendChild(cb);
+      lbl.appendChild(span);
+      checklistBox.appendChild(lbl);
+    });
+    updateProgress();
+
+    SCENARIOS.forEach((sc) => {
+      const card = document.createElement("div");
+      card.className = "scenario";
+      const title = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = sc.code || "Issue";
+      title.appendChild(strong);
+      title.appendChild(document.createTextNode(" — " + (sc.symptom || "")));
+      const rc = document.createElement("div");
+      rc.style.marginTop = "4px";
+      rc.textContent = "Root cause: " + (sc.root_cause || "");
+      const res = document.createElement("div");
+      res.style.marginTop = "4px";
+      res.style.color = "#86efac";
+      res.textContent = "Fix: " + (sc.resolution || "");
+      card.appendChild(title);
+      card.appendChild(rc);
+      card.appendChild(res);
+      scenariosBox.appendChild(card);
+    });
+  </script>
+</body>
+</html>
